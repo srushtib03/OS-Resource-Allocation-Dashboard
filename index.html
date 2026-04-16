@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OS Resource Allocation Dashboard</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <header>
+        <h1>OS Resource Allocation Dashboard</h1>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(event, 'cpu-tab')">CPU Scheduling</button>
+            <button class="tab-btn" onclick="switchTab(event, 'memory-tab')">Memory Allocation</button>
+            <button class="tab-btn" onclick="switchTab(event, 'disk-tab')">Disk Scheduling</button>
+            <button class="tab-btn" style="background: #27ae60; color: white;" onclick="switchTab(event, 'sim-tab')">▶ Live 3D Simulation</button>
+            <button class="tab-btn" onclick="switchTab(event, 'resource-tab')">Banker's Algorithm(Deadlock Avoidance)</button>
+        </div>
+    </header>
+
+    <div class="container">
+
+        <div id="cpu-tab" class="tab-content active-tab">
+            <div class="split-layout">
+                <section class="panel input-section">
+                    <h2>⚙️ CPU Configuration</h2>
+                    <div class="controls">
+                        <input type="text" id="cpu-pid" placeholder="PID (e.g., P1)" class="small-input">
+                        <input type="number" id="cpu-arrival" placeholder="Arrival Time" min="0" class="small-input">
+                        <input type="number" id="cpu-burst" placeholder="Burst Time" min="1" class="small-input">
+                    </div>
+                    <div class="button-group">
+                        <button onclick="addCPUProcess()">Add Process</button>
+                        <button onclick="addRandomCPUProcess()" class="secondary">🎲 Random</button>
+                        <button onclick="resetCPUSystem()" class="danger">Clear</button>
+                    </div>
+                    <br>
+                    <label>Algorithm:
+                        <select id="cpuAlgorithm">
+                            <option value="FCFS">FCFS</option>
+                            <option value="SJF">SJF (Non-Preemptive)</option>
+                            <option value="RR">Round Robin</option>
+                        </select>
+                    </label>
+                    <span id="quantumContainer" style="margin-left:10px;">
+                        Quantum: <input type="number" id="timeQuantum" value="2" min="1" style="width: 50px;">
+                    </span>
+                    <button onclick="runCPUSimulation()" class="primary" style="width: 100%; margin-top: 15px;">▶ Run CPU Simulation</button>
+
+                    <table style="margin-top: 15px;">
+                        <thead><tr><th>PID</th><th>Arrival</th><th>Burst</th></tr></thead>
+                        <tbody id="cpu-input-list"></tbody>
+                    </table>
+                </section>
+
+                <section class="panel dashboard-section">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <h2>📊 CPU Results</h2>
+                        <h2 style="color: #e74c3c; margin: 0;">⏱️ Clock: <span id="sysClock">0</span>s</h2>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Animated Gantt Chart</h3>
+                        <div id="ganttContainer" class="gantt-visual"><div style="padding: 10px; color: #7f8c8d;">Waiting for simulation...</div></div>
+                    </div>
+                    <div class="metrics">
+                        <div class="metric-box">Avg Waiting Time: <br><span id="avgWt" class="highlight-text">0</span> ms</div>
+                        <div class="metric-box">Total Turnaround Time: <br><span id="totalTat" class="highlight-text">0</span> ms</div>
+                        <div class="metric-box">Avg Turnaround Time: <br><span id="avgTat" class="highlight-text">0</span> ms</div>
+                    </div>
+                    <div class="chart-container" style="margin-top: 20px;">
+                        <h3>Detailed Metrics</h3>
+                        <table class="results-table">
+                            <thead><tr><th>PID</th><th>Arr</th><th>Burst</th><th>CT</th><th>TAT</th><th>WT</th></tr></thead>
+                            <tbody id="cpu-results-list"></tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <div id="memory-tab" class="tab-content">
+            <div class="split-layout">
+                <section class="panel input-section">
+                    <h2>⚙️ Memory Configuration</h2>
+                    <div class="controls vertical-selects" style="gap: 10px;">
+                        <label>Blocks: <input type="number" id="numBlocks" value="5" class="small-input" style="width: 100%;"></label>
+                        <label>Sizes: <input type="text" id="blockSizes" value="100, 500, 200, 300, 600" style="width:100%;"></label>
+                        <label style="margin-top: 10px;">Processes: <input type="number" id="numProcesses" value="4" class="small-input" style="width: 100%;"></label>
+                        <label>Sizes: <input type="text" id="processSizes" value="212, 417, 112, 426" style="width:100%;"></label>
+                    </div>
+                    <label>Algorithm: <select id="memoryAlgorithm"><option value="FirstFit">First Fit</option><option value="BestFit">Best Fit</option><option value="WorstFit">Worst Fit</option><option value="NextFit">Next Fit</option></select></label>
+                    <button onclick="runMemorySimulation()" class="primary" style="width: 100%; margin-top: 15px;">▶ Allocate Memory</button>
+                </section>
+                <section class="panel dashboard-section">
+                    <h2>📊 Allocation Results</h2>
+                    <div class="chart-container" style="margin-top: 10px;">
+                        <table class="results-table"><thead><tr><th>Process No.</th><th>Process Size</th><th>Block No.</th><th>Remaining Size</th></tr></thead><tbody id="mem-results-list"></tbody></table>
+                    </div>
+                    <h3 style="margin-top: 20px;">Visual Memory Map</h3>
+                    <div id="memoryContainer" class="memory-visual" style="height: 80px; gap: 5px; background: transparent; border: none;"></div>
+                </section>
+            </div>
+        </div>
+
+        <div id="disk-tab" class="tab-content">
+            <div class="split-layout">
+                <section class="panel input-section">
+                    <h2>⚙️ Disk Configuration</h2>
+                    <label style="width:100%">Request queue: <br><input type="text" id="diskRequests" value="82, 170, 43, 140, 24, 16, 190" style="width:100%; border-color: #e74c3c;"></label>
+                    <div style="display: flex; gap: 10px; width: 100%; margin-top: 10px;">
+                        <label style="flex: 1;">Head: <input type="number" id="initialHead" value="50" min="0" style="width:100%"></label>
+                         <label style="flex: 1;">Size: <input type="number" id="diskSize" value="200" min="1" style="width:100%"></label>
+                <label style="flex: 1;">Time/Cyl: <input type="number" id="timePerCyl" value="2" min="1" style="width:100%"></label>
+                <label style="flex: 1;">Direction: 
+                <select id="diskDirection" style="width:100%; padding: 10px; border: 1px solid #ced4da; border-radius: 5px; outline: none;">
+            <option value="up">Up (Towards Max)</option>
+            <option value="down">Down (Towards 0)</option>
+        </select>
+    </label>
+</div>
+                    <label>Algorithm: <select id="diskAlgorithm"><option value="FCFS">1. FCFS</option><option value="SSTF">2. SSTF</option><option value="SCAN">3. SCAN</option><option value="CSCAN">4. C-SCAN</option><option value="LOOK">5. LOOK</option><option value="CLOOK">6. C-LOOK</option></select></label>
+                    <button onclick="runDiskSimulation()" class="primary" style="width: 100%; margin-top: 15px;">▶ Run Disk Head</button>
+                </section>
+                <section class="panel dashboard-section">
+                    <h2>📊 Disk Output</h2>
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #ddd; font-family: monospace;">
+                        <p><strong>Seek Sequence:</strong> <span id="seekSequence">-</span></p>
+                        <p><strong>Total Seek Distance:</strong> <span id="seekDistance">0</span></p>
+                        <p><strong>Seek Time:</strong> <span id="calculatedSeekTime">0.00</span></p>
+                    </div>
+                    <div class="canvas-wrapper"><canvas id="diskChart"></canvas></div>
+                </section>
+            </div>
+        </div>
+
+        <div id="resource-tab" class="tab-content">
+            <div class="split-layout">
+                <section class="panel input-section" style="background-color: #fcf3ff; border: 2px solid #9b59b6;">
+                    <h2 style="color: #8e44ad;">⚙️ Resource Configuration (Banker's)</h2>
+                    <label><strong>Total System Resources (A, B, C):</strong><input type="text" id="totalResources" value="10, 5, 7" style="width: 100%;"></label>
+                    <div style="margin-top: 15px;">
+                        <input type="text" id="res-pid" placeholder="PID" class="small-input" style="width: 100%; margin-bottom: 5px;">
+                        <input type="text" id="res-alloc" placeholder="Allocated (A,B,C)" style="width: 100%; margin-bottom: 5px;">
+                        <input type="text" id="res-max" placeholder="Max (A,B,C)" style="width: 100%; margin-bottom: 5px;">
+                        <div class="button-group">
+                            <button onclick="addResourceProcess()" style="background-color: #9b59b6; color: white;">Add Process</button>
+                            <button onclick="resetResourceSystem()" class="danger">Clear</button>
+                        </div>
+                    </div>
+                    <button onclick="runBankersAlgorithm()" class="primary" style="width: 100%; margin-top: 15px; background-color: #8e44ad;">▶ Check System Safety</button>
+                    <table style="margin-top: 15px;"><thead><tr><th>PID</th><th>Allocated</th><th>Max</th></tr></thead><tbody id="res-input-list"></tbody></table>
+                </section>
+
+                <section class="panel dashboard-section" style="border: 2px solid #9b59b6;">
+                    <h2 style="color: #8e44ad;">📊 System State & Need Matrix</h2>
+                    <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; border: 1px solid #ddd; margin-bottom: 20px;">
+                        <p><strong>Available:</strong> <span id="initAvailable" class="highlight-text">-</span></p>
+                        <p><strong>Status:</strong> <span id="systemStatus" style="font-weight: bold;">-</span></p>
+                        <p><strong>Safe Seq:</strong> <span id="safeSequence" style="color: #2ecc71; font-weight: bold;">-</span></p>
+                    </div>
+                    <table class="results-table"><thead><tr><th>Process</th><th>Allocated</th><th>Max</th><th>Need</th></tr></thead><tbody id="res-matrix-list"></tbody></table>
+                </section>
+            </div>
+        </div>
+
+        <div id="sim-tab" class="tab-content">
+            <div class="panel" style="background: #1a252f; color: white;">
+                
+                <div style="display: flex; justify-content: center; gap: 15px; margin-bottom: 20px; background: #2c3e50; padding: 15px; border-radius: 8px; border: 2px solid #34495e;">
+                    <button id="mode-safe" onclick="setSimMode('safe')" style="background: #27ae60; color: white; padding: 10px 20px; border: 3px solid #f1c40f; border-radius: 25px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s;">🟢 SAFE MODE (No Deadlocks)</button>
+                    <button id="mode-deadlock" onclick="setSimMode('deadlock')" style="background: #34495e; color: #bdc3c7; padding: 10px 20px; border: 3px solid transparent; border-radius: 25px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s;">🔴 DEADLOCK MODE</button>
+                </div>
+
+                <div style="display: flex; gap: 10px; margin-bottom: 15px; align-items: center; flex-wrap: wrap;">
+                    <button class="primary" onclick="toggleSystemSim()">▶ Start / Pause</button>
+                    <button class="danger" onclick="resetSystemSim()">🔄 Reset</button>
+
+                    <button onclick="addSystemProcess()" style="background: #3498db; color: white; padding: 5px 15px; border: none; border-radius: 4px; cursor: pointer;">🎲 Add Random</button>
+
+                    <button onclick="fetchProcessesFromAlgorithms()" style="background: #e67e22; color: white; padding: 5px 15px; border: none; border-radius: 4px; cursor: pointer;">📥 Fetch from Algorithms</button>
+
+                    <button id="btn-force-deadlock" onclick="forceGuaranteedDeadlock()" style="display: none; background: #c0392b; color: white; padding: 5px 15px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; border: 2px solid #ffeb3b;">☠️ Force Deadlock</button>
+
+                    <span style="margin-left: auto; font-size: 20px; font-weight: bold; color: #e67e22;">Clock: <span id="sim-clock-display">0</span>s</span>
+                </div>
+
+                <div class="split-layout">
+                    <div class="panel" style="flex: 1; background: #2c3e50; border: none; color: white;">
+                        <h3 style="color: #ecf0f1;">📋 Active Processes</h3>
+                        <table class="results-table">
+                            <thead><tr><th>PID</th><th>State</th><th>CPU</th><th>RAM</th></tr></thead>
+                            <tbody id="sim-table-body"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="panel" style="flex: 1; background: #2c3e50; border: none;">
+                        <h3 style="color: #ecf0f1;">🧠 CPU (FCFS)</h3>
+                        <div style="color: #bdc3c7; margin-bottom: 5px;">Currently Running:</div>
+                        <div id="sim-cpu-active" class="sim-queue"></div>
+                        
+                        <div style="color: #bdc3c7; margin-top: 15px; margin-bottom: 5px;">Ready Queue:</div>
+                        <div id="sim-ready-queue" class="sim-queue"></div>
+                    </div>
+
+                    <div class="panel" style="flex: 1; background: #2c3e50; border: none;">
+                        <h3 style="color: #ecf0f1;">🧩 Memory</h3>
+                        <div class="sim-mem-bar">
+                            <div id="sim-mem-fill" class="sim-mem-fill"></div>
+                            <div id="sim-mem-text" class="sim-mem-text">0MB / 1000MB</div>
+                        </div>
+                        <div id="sim-mem-wait" style="color: #e74c3c; font-size: 13px; margin-top: 5px; height: 20px;"></div>
+
+                        <h3 style="color: #ecf0f1; margin-top: 15px;">💾 Disk I/O & Devices</h3>
+                        <div style="color: #bdc3c7; margin-bottom: 5px;">Devices In Use By:</div>
+                        <div id="sim-disk-active" class="sim-queue"></div>
+                        
+                        <div style="color: #bdc3c7; margin-top: 10px; margin-bottom: 5px;">Waiting for Devices:</div>
+                        <div id="sim-disk-queue" class="sim-queue"></div>
+                    </div>
+                </div>
+
+                <div class="panel" style="background: #000; margin-top: 15px; border: 1px solid #333;">
+                    <h3 style="color: #2ecc71; margin-bottom: 10px;">📜 Live Execution Logs</h3>
+                    <div id="sim-logs" style="height: 150px; overflow-y: auto; color: #0f0; font-family: monospace; font-size: 14px;"></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="deadlock-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content deadlock-shake" style="max-width: 650px;">
+            <h1 style="color: #e74c3c; font-size: 35px; margin-bottom: 5px;">🚨 SYSTEM DEADLOCK 🚨</h1>
+            <p style="font-size: 16px; color: #ecf0f1;">Resource Allocation Graph (Circular Wait Detected):</p>
+            
+            <canvas id="deadlockGraph" width="550" height="250" style="background: white; border-radius: 8px; margin: 15px 0; border: 3px solid #f1c40f;"></canvas>
+            
+            <button onclick="resolveDeadlock()" class="danger" style="font-size: 18px; padding: 12px 25px; border-radius: 8px; box-shadow: 0 4px 15px rgba(231,76,60,0.6); cursor: pointer;">
+                🔪 Force Preempt (Kill a Process)
+            </button>
+        </div>
+    </div>
+
+    <style>
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85); z-index: 1000;
+            display: flex; align-items: center; justify-content: center;
+            backdrop-filter: blur(5px);
+        }
+        .modal-content {
+            background: #2c3e50; border: 4px solid #e74c3c; padding: 30px;
+            border-radius: 15px; text-align: center; color: white;
+            box-shadow: 0 0 80px rgba(231, 76, 60, 0.8);
+        }
+        .deadlock-shake { animation: shakeError 0.4s infinite; }
+        @keyframes shakeError {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            25% { transform: translate(-2px, -2px) rotate(-1deg); }
+            50% { transform: translate(-3px, 0px) rotate(1deg); }
+            75% { transform: translate(3px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -1px) rotate(0deg); }
+        }
+        .deadlocked-block {
+            background: linear-gradient(135deg, #c0392b, #8e44ad) !important;
+            animation: shakeError 0.5s infinite;
+            border: 2px solid #ffeb3b !important;
+        }
+    </style>
+
+    <script src="js/cpu.js"></script>
+    <script src="js/memory.js"></script>
+    <script src="js/disk.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/sim.js"></script>
+</body>
+</html>
